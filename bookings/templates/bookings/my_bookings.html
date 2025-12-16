@@ -1,0 +1,165 @@
+{% extends 'bookings/base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2"><i class="fas fa-calendar-check me-2"></i>My Bookings</h1>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#bookingModal">
+        <i class="fas fa-plus me-2"></i>New Booking
+    </button>
+</div>
+
+<!-- Bookings List -->
+<div class="card">
+    <div class="card-header">
+        <h5 class="card-title mb-0">Your Bookings</h5>
+    </div>
+    <div class="card-body">
+        {% if bookings %}
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Table</th>
+                        <th>Date & Time</th>
+                        <th>People</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for booking in bookings %}
+                    <tr>
+                        <td>#{{ booking.id }}</td>
+                        <td>Table {{ booking.table.number }}</td>
+                        <td>{{ booking.booking_date }} at {{ booking.booking_time }}</td>
+                        <td>{{ booking.number_of_people }}</td>
+                        <td>
+                            <span class="badge bg-{% if booking.status == 'confirmed' %}success{% elif booking.status == 'pending' %}warning{% elif booking.status == 'completed' %}info{% else %}danger{% endif %}">
+                                {{ booking.status|title }}
+                            </span>
+                        </td>
+                        <td>
+                            <a href="{% url 'booking_details' booking.id %}" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                            {% if booking.status == 'pending' or booking.status == 'confirmed' %}
+                            <a href="{% url 'cancel_booking' booking.id %}" class="btn btn-sm btn-outline-danger" 
+                               onclick="return confirm('Are you sure you want to cancel this booking?')">
+                                <i class="fas fa-times"></i>
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-4">
+            <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
+            <h5>No bookings found</h5>
+            <p class="text-muted">You haven't made any bookings yet.</p>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#bookingModal">
+                <i class="fas fa-plus me-2"></i>Make Your First Booking
+            </button>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Booking Modal -->
+<div class="modal fade" id="bookingModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">New Booking</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="id_booking_date" class="form-label">Booking Date</label>
+                        <input type="date" class="form-control" name="booking_date" id="id_booking_date" required 
+                               min="{{ today|default:'' }}">
+                    </div>
+                    <div class="mb-3">
+                        <label for="id_booking_time" class="form-label">Booking Time</label>
+                        <input type="time" class="form-control" name="booking_time" id="id_booking_time" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="id_number_of_people" class="form-label">Number of People</label>
+                        <input type="number" class="form-control" name="number_of_people" id="id_number_of_people" 
+                               min="1" max="20" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="id_table" class="form-label">Table</label>
+                        <select class="form-control" name="table" id="id_table" required>
+                            <option value="">Select a table...</option>
+                        </select>
+                        <div class="form-text">Select date, time, and number of people first to see available tables.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="id_special_requests" class="form-label">Special Requests</label>
+                        <textarea class="form-control" name="special_requests" id="id_special_requests" 
+                                  rows="3" placeholder="Any special requirements..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Create Booking</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(document).ready(function() {
+    // Function to load available tables
+    function loadAvailableTables() {
+        const date = $('#id_booking_date').val();
+        const time = $('#id_booking_time').val();
+        const people = $('#id_number_of_people').val();
+        
+        if (date && time && people) {
+            $.get('{% url "available_tables" %}', {
+                'date': date,
+                'time': time,
+                'people': people
+            }, function(data) {
+                const tableSelect = $('#id_table');
+                tableSelect.empty();
+                tableSelect.append('<option value="">Select a table...</option>');
+                
+                if (data.tables && data.tables.length > 0) {
+                    $.each(data.tables, function(index, table) {
+                        tableSelect.append(
+                            $('<option></option>').val(table.id).text(
+                                `Table ${table.number} (${table.capacity} people)`
+                            )
+                        );
+                    });
+                } else {
+                    tableSelect.append('<option value="">No tables available for selected criteria</option>');
+                }
+            }).fail(function() {
+                const tableSelect = $('#id_table');
+                tableSelect.empty();
+                tableSelect.append('<option value="">Error loading tables</option>');
+            });
+        }
+    }
+    
+    // Event listeners
+    $('#id_booking_date, #id_booking_time, #id_number_of_people').change(loadAvailableTables);
+    
+    // Set minimum date to today
+    const today = new Date().toISOString().split('T')[0];
+    $('#id_booking_date').attr('min', today);
+});
+</script>
+{% endblock %}

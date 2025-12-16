@@ -1,0 +1,113 @@
+{% extends 'bookings/base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2"><i class="fas fa-utensils me-2"></i>Menu</h1>
+</div>
+
+<div class="row">
+    <!-- Categories Navigation -->
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Categories</h5>
+            </div>
+            <div class="card-body">
+                <div class="list-group">
+                    <a href="{% url 'menu_list' %}" class="list-group-item list-group-item-action {% if not request.GET.category %}active{% endif %}">
+                        All Items
+                    </a>
+                    {% for category in categories %}
+                    <a href="{% url 'menu_list' %}?category={{ category.id }}" 
+                       class="list-group-item list-group-item-action {% if request.GET.category == category.id|stringformat:'i' %}active{% endif %}">
+                        {{ category.name }}
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Menu Items -->
+    <div class="col-md-9">
+        <div class="row">
+            {% for item in menu_items %}
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="card h-100">
+                    {% if item.image %}
+                    <img src="{{ item.image.url }}" class="card-img-top" alt="{{ item.name }}" style="height: 200px; object-fit: cover;">
+                    {% else %}
+                    <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 200px;">
+                        <i class="fas fa-utensils fa-3x text-muted"></i>
+                    </div>
+                    {% endif %}
+                    <div class="card-body">
+                        <h5 class="card-title">{{ item.name }}</h5>
+                        <p class="card-text text-muted small">{{ item.description|truncatewords:15 }}</p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="h5 text-primary mb-0">${{ item.price }}</span>
+                            <span class="badge bg-{% if item.is_available %}success{% else %}danger{% endif %}">
+                                {% if item.is_available %}Available{% else %}Unavailable{% endif %}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <div class="d-grid">
+                            {% if item.is_available %}
+                            <button class="btn btn-outline-primary btn-sm add-to-cart" data-item-id="{{ item.id }}">
+                                <i class="fas fa-cart-plus me-1"></i>Add to Cart
+                            </button>
+                            {% else %}
+                            <button class="btn btn-outline-secondary btn-sm" disabled>
+                                <i class="fas fa-times me-1"></i>Unavailable
+                            </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-12">
+                <div class="alert alert-info text-center">
+                    <i class="fas fa-info-circle me-2"></i>No menu items available.
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(document).ready(function() {
+    $('.add-to-cart').click(function() {
+        const itemId = $(this).data('item-id');
+        const button = $(this);
+        
+        $.ajax({
+            url: '{% url "add_to_cart" %}',
+            method: 'POST',
+            data: {
+                'item_id': itemId,
+                'quantity': 1,
+                'csrfmiddlewaretoken': '{{ csrf_token }}'
+            },
+            success: function(response) {
+                if (response.success) {
+                    // Show success message
+                    button.html('<i class="fas fa-check me-1"></i>Added!');
+                    button.removeClass('btn-outline-primary').addClass('btn-success');
+                    
+                    // Reset button after 2 seconds
+                    setTimeout(function() {
+                        button.html('<i class="fas fa-cart-plus me-1"></i>Add to Cart');
+                        button.removeClass('btn-success').addClass('btn-outline-primary');
+                    }, 2000);
+                }
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

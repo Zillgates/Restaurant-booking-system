@@ -1,0 +1,194 @@
+{% extends 'bookings/base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2"><i class="fas fa-chart-bar me-2"></i>Reports & Analytics</h1>
+</div>
+
+<div class="row">
+    <!-- Summary Cards -->
+    <div class="col-md-3 mb-4">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="card-title">Ksh{{ total_spent|floatformat:2 }}</h4>
+                        <p class="card-text">Total Spent</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-dollar-sign fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-4">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="card-title">{{ total_orders_count }}</h4>
+                        <p class="card-text">Total Orders</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-shopping-cart fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-4">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="card-title">{{ completed_orders }}</h4>
+                        <p class="card-text">Completed Orders</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-check-circle fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-4">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="card-title">Ksh{{ avg_order_value|floatformat:2 }}</h4>
+                        <p class="card-text">Avg Order Value</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-chart-line fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Favorite Categories -->
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Favorite Categories</h5>
+            </div>
+            <div class="card-body">
+                {% if favorite_categories %}
+                <div class="list-group">
+                    {% for category in favorite_categories %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        {{ category.menu_item__category__name }}
+                        <span class="badge bg-primary rounded-pill">{{ category.total_ordered }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center">No category data available</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Monthly Orders -->
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Monthly Orders ({{ current_year }})</h5>
+            </div>
+            <div class="card-body">
+                {% if monthly_orders %}
+                <div class="list-group">
+                    {% for month_data in monthly_orders %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        {{ month_data.month_name }}
+                        <div>
+                            <span class="badge bg-success rounded-pill me-2">{{ month_data.count }} orders</span>
+                            <small class="text-muted">Ksh{{ month_data.total|floatformat:2 }}</small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center">No order data available</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Spending Analysis -->
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Spending Analysis</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-4 mb-3">
+                        <div class="border rounded p-3">
+                            <h6 class="text-primary">Total Orders</h6>
+                            <h4>{{ total_orders_count }}</h4>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="border rounded p-3">
+                            <h6 class="text-success">Completed Orders</h6>
+                            <h4>{{ completed_orders }}</h4>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="border rounded p-3">
+                            <h6 class="text-info">Success Rate</h6>
+                            <h4>
+                                {% if total_orders_count > 0 %}
+                                {{ completed_orders|floatformat:0 }}%
+                                {% else %}
+                                0%
+                                {% endif %}
+                            </h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Quick Stats</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 text-center">
+                        <h6><i class="fas fa-utensils text-primary me-2"></i>Total Categories</h6>
+                        <h4>{{ favorite_categories|length }}</h4>
+                    </div>
+                    <div class="col-md-4 text-center">
+                        <h6><i class="fas fa-calendar text-success me-2"></i>Active Months</h6>
+                        <h4>
+                            {% with active_months=monthly_orders|length %}
+                            {{ active_months }}
+                            {% endwith %}
+                        </h4>
+                    </div>
+                    <div class="col-md-4 text-center">
+                        <h6><i class="fas fa-star text-warning me-2"></i>Customer Since</h6>
+                        <h4>{{ request.user.date_joined|date:"M Y" }}</h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,178 @@
+{% extends 'bookings/base.html' %}
+
+{% block auth_content %}
+<style>
+body {
+    background: linear-gradient(135deg, #f7d57a 0%, #ffefbc 100%); 
+    font-family: "Poppins", sans-serif;
+    overflow-x: hidden;
+}
+
+.fade-in {
+    opacity: 0;
+    transform: translateY(25px);
+    transition: all 1.2s ease;
+}
+.fade-in.visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+.hero-section {
+    padding: 120px 20px;
+    text-align: center;
+    color: #fff;
+    background: linear-gradient(135deg, rgba(0,0,0,0.45), rgba(0,0,0,0.55)),
+                url('https://images.unsplash.com/photo-1528605248644-14dd04022da1') center/cover no-repeat;
+    border-bottom-left-radius: 40px;
+    border-bottom-right-radius: 40px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+}
+
+.hero-section h1 {
+    font-weight: 700;
+    text-shadow: 0 4px 10px rgba(0,0,0,0.4);
+}
+
+.hero-section .btn {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+.hero-section .btn:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 20px rgba(255,255,255,0.25);
+}
+.feature-card {
+    border: none;
+    border-radius: 18px;
+    background: rgba(255,255,255,0.65);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+    transition: transform 0.4s ease, box-shadow 0.4s ease;
+}
+
+.feature-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 15px 28px rgba(0,0,0,0.15);
+}
+
+.bg-light {
+    background-color: #fff7db !important;
+    border-top-left-radius: 40px;
+    border-top-right-radius: 40px;
+}
+
+.btn-primary {
+    border-radius: 12px;
+    padding: 14px 35px;
+    font-size: 1.2rem;
+    transition: all 0.3s ease;
+}
+
+.btn-primary:hover {
+    box-shadow: 0 8px 20px rgba(255,165,0,0.45);
+    transform: scale(1.05);
+}
+@media (max-width: 768px) {
+    .hero-section {
+        padding: 80px 20px;
+    }
+
+    .display-4 {
+        font-size: 2.4rem;
+    }
+
+    .feature-card {
+        margin-bottom: 20px;
+    }
+}
+</style>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const elements = document.querySelectorAll(".fade-in");
+    
+    const reveal = () => {
+        elements.forEach(el => {
+            const position = el.getBoundingClientRect().top;
+            const screenPosition = window.innerHeight - 150;
+
+            if (position < screenPosition) {
+                el.classList.add("visible");
+            }
+        });
+    };
+
+    window.addEventListener("scroll", reveal);
+    reveal();
+});
+</script>
+
+<div class="hero-section fade-in">
+    <div class="container">
+        <h1 class="display-4 mb-4">
+            <i class="fas fa-utensils"></i><br>
+            Restaurant Booking System
+        </h1>
+        <p class="lead mb-4">Book your table and order food online with our easy-to-use system</p>
+        
+        <div class="d-flex justify-content-center gap-3 flex-wrap">
+            <a href="{% url 'login' %}" class="btn btn-light btn-lg px-4">
+                <i class="fas fa-sign-in-alt me-2"></i>Login
+            </a>
+            <a href="{% url 'register' %}" class="btn btn-outline-light btn-lg px-4">
+                <i class="fas fa-user-plus me-2"></i>Register
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="container py-5">
+    <div class="row text-center mb-5 fade-in">
+        <div class="col-12">
+            <h2 class="display-5 mb-3">Why Choose Our System?</h2>
+            <p class="lead">Experience the best restaurant booking and ordering platform</p>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-4 fade-in">
+            <div class="card feature-card h-100">
+                <div class="card-body text-center p-4">
+                    <i class="fas fa-calendar-check fa-3x text-primary mb-3"></i>
+                    <h4>Easy Booking</h4>
+                    <p class="text-muted">Book your table in just a few clicks. Choose your preferred date and time.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4 fade-in">
+            <div class="card feature-card h-100">
+                <div class="card-body text-center p-4">
+                    <i class="fas fa-utensils fa-3x text-success mb-3"></i>
+                    <h4>Online Ordering</h4>
+                    <p class="text-muted">Browse our menu and place your order online before you arrive.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4 fade-in">
+            <div class="card feature-card h-100">
+                <div class="card-body text-center p-4">
+                    <i class="fas fa-history fa-3x text-info mb-3"></i>
+                    <h4>Order History</h4>
+                    <p class="text-muted">Keep track of all your previous orders and bookings in one place.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="bg-light py-5 fade-in">
+    <div class="container text-center">
+        <h3 class="mb-3">Ready to Get Started?</h3>
+        <p class="lead mb-4">Join thousands of satisfied customers using our booking system</p>
+        <a href="{% url 'register' %}" class="btn btn-primary btn-lg px-5">
+            <i class="fas fa-rocket me-2"></i>Get Started Now
+        </a>
+    </div>
+</div>
+
+{% endblock %}

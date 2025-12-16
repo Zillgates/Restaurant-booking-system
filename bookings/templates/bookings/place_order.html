@@ -1,0 +1,237 @@
+{% extends 'bookings/base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2"><i class="fas fa-shopping-cart me-2"></i>Place Order</h1>
+</div>
+
+<div class="row">
+    <!-- Menu Items -->
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Menu Items</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for item in menu_items %}
+                    <div class="col-md-6 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <h6 class="card-title">{{ item.name }}</h6>
+                                <p class="card-text text-muted small mb-2">{{ item.description }}</p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="h6 text-primary mb-0">Ksh{{ item.price }}</span>
+                                    <div class="input-group input-group-sm" style="width: 120px;">
+                                        <button class="btn btn-outline-secondary decrease-quantity" type="button" data-item-id="{{ item.id }}" data-item-name="{{ item.name }}" data-item-price="{{ item.price }}">
+                                            -
+                                        </button>
+                                        <input type="number" class="form-control text-center quantity-input" 
+                                               data-item-id="{{ item.id }}" value="0" min="0" readonly>
+                                        <button class="btn btn-outline-secondary increase-quantity" type="button" data-item-id="{{ item.id }}" data-item-name="{{ item.name }}" data-item-price="{{ item.price }}">
+                                            +
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="col-12">
+                        <div class="alert alert-info text-center">
+                            <i class="fas fa-info-circle me-2"></i>No menu items available.
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order Summary -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Order Summary</h5>
+            </div>
+            <div class="card-body">
+                <div id="order-items">
+                    <p class="text-muted text-center">No items selected</p>
+                </div>
+                <hr>
+                <div class="d-flex justify-content-between mb-2">
+                    <strong>Subtotal:</strong>
+                    <span id="subtotal">Ksh0.00</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <strong>Tax (10%):</strong>
+                    <span id="tax">Ksh0.00</span>
+                </div>
+                <div class="d-flex justify-content-between mb-3">
+                    <strong>Total:</strong>
+                    <span id="total" class="h5 text-primary">Ksh0.00</span>
+                </div>
+                
+                <form method="post" id="order-form">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="id_special_instructions" class="form-label">Special Instructions</label>
+                        <textarea class="form-control" name="special_instructions" id="id_special_instructions" rows="3" placeholder="Any special instructions for your order..."></textarea>
+                    </div>
+                    
+                    <!-- Hidden field to store cart data -->
+                    <input type="hidden" name="cart_items" id="cart-items" value="">
+                    
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary btn-lg" id="place-order-btn" disabled>
+                            <i class="fas fa-paper-plane me-2"></i>Place Order
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(document).ready(function() {
+    let cart = {};
+    
+    // Update quantity - increase
+    $('.increase-quantity').click(function() {
+        const itemId = $(this).data('item-id');
+        const itemName = $(this).data('item-name');
+        const itemPrice = parseFloat($(this).data('item-price'));
+        const input = $(`.quantity-input[data-item-id="${itemId}"]`);
+        const currentVal = parseInt(input.val()) || 0;
+        const newVal = currentVal + 1;
+        
+        input.val(newVal);
+        updateCart(itemId, itemName, itemPrice, newVal);
+    });
+    
+    // Update quantity - decrease
+    $('.decrease-quantity').click(function() {
+        const itemId = $(this).data('item-id');
+        const itemName = $(this).data('item-name');
+        const itemPrice = parseFloat($(this).data('item-price'));
+        const input = $(`.quantity-input[data-item-id="${itemId}"]`);
+        const currentVal = parseInt(input.val()) || 0;
+        
+        if (currentVal > 0) {
+            const newVal = currentVal - 1;
+            input.val(newVal);
+            updateCart(itemId, itemName, itemPrice, newVal);
+        }
+    });
+    
+    function updateCart(itemId, itemName, itemPrice, quantity) {
+        if (quantity === 0) {
+            delete cart[itemId];
+        } else {
+            cart[itemId] = {
+                name: itemName,
+                price: itemPrice,
+                quantity: quantity,
+                total: itemPrice * quantity
+            };
+        }
+        updateOrderSummary();
+        updateCartHiddenField();
+    }
+    
+    function updateOrderSummary() {
+        const orderItems = $('#order-items');
+        const subtotalElement = $('#subtotal');
+        const taxElement = $('#tax');
+        const totalElement = $('#total');
+        const placeOrderBtn = $('#place-order-btn');
+        
+        let subtotal = 0;
+        let itemsHtml = '';
+        
+        // Calculate totals and build items list
+        for (const [itemId, itemData] of Object.entries(cart)) {
+            if (itemData.quantity > 0) {
+                subtotal += itemData.total;
+                
+                itemsHtml += `
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div>
+                            <span class="badge bg-primary me-2">${itemData.quantity}</span>
+                            ${itemData.name}
+                        </div>
+                        <span>Ksh${itemData.total.toFixed(2)}</span>
+                    </div>
+                `;
+            }
+        }
+        
+        // Update display
+        if (itemsHtml) {
+            orderItems.html(itemsHtml);
+            placeOrderBtn.prop('disabled', false);
+        } else {
+            orderItems.html('<p class="text-muted text-center">No items selected</p>');
+            placeOrderBtn.prop('disabled', true);
+        }
+        
+        const tax = subtotal * 0.10; // 10% tax
+        const total = subtotal + tax;
+        
+        subtotalElement.text('Ksh' + subtotal.toFixed(2));
+        taxElement.text('Ksh' + tax.toFixed(2));
+        totalElement.text('Ksh' + total.toFixed(2));
+    }
+    
+    function updateCartHiddenField() {
+        // Convert cart to JSON string for form submission
+        $('#cart-items').val(JSON.stringify(cart));
+    }
+    
+    // Form submission handling
+    $('#order-form').submit(function(e) {
+        if (Object.keys(cart).length === 0) {
+            e.preventDefault();
+            alert('Please add at least one item to your order.');
+            return false;
+        }
+        
+        // Show loading state
+        const submitBtn = $('#place-order-btn');
+        submitBtn.prop('disabled', true);
+        submitBtn.html('<i class="fas fa-spinner fa-spin me-2"></i>Placing Order...');
+    });
+    
+    // Allow manual quantity input
+    $('.quantity-input').on('change', function() {
+        const itemId = $(this).data('item-id');
+        const itemElement = $(`.increase-quantity[data-item-id="${itemId}"]`);
+        const itemName = itemElement.data('item-name');
+        const itemPrice = parseFloat(itemElement.data('item-price'));
+        const quantity = parseInt($(this).val()) || 0;
+        
+        if (quantity >= 0) {
+            updateCart(itemId, itemName, itemPrice, quantity);
+        }
+    });
+});
+</script>
+
+<style>
+.quantity-input {
+    background-color: #f8f9fa;
+}
+.input-group-sm .btn {
+    padding: 0.25rem 0.5rem;
+}
+.card {
+    transition: transform 0.2s;
+}
+.card:hover {
+    transform: translateY(-2px);
+}
+</style>
+{% endblock %}

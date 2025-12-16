@@ -1,0 +1,172 @@
+{% extends 'bookings/base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2"><i class="fas fa-calendar-plus me-2"></i>Create New Booking</h1>
+    <a href="{% url 'my_bookings' %}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left me-2"></i>Back to Bookings
+    </a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Booking Information</h5>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="id_booking_date" class="form-label">Booking Date</label>
+                            <input type="date" class="form-control" name="booking_date" id="id_booking_date" required 
+                                   min="{{ today|date:'Y-m-d' }}">
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="id_booking_time" class="form-label">Booking Time</label>
+                            <input type="time" class="form-control" name="booking_time" id="id_booking_time" required>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="id_number_of_people" class="form-label">Number of People</label>
+                        <input type="number" class="form-control" name="number_of_people" id="id_number_of_people" 
+                               min="1" max="20" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="id_table" class="form-label">Select Table</label>
+                        <select class="form-control" name="table" id="id_table" required>
+                            <option value="">Select a table...</option>
+                        </select>
+                        <div class="form-text" id="table-help">Please select date, time, and number of people first.</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="id_special_requests" class="form-label">Special Requests</label>
+                        <textarea class="form-control" name="special_requests" id="id_special_requests" 
+                                  rows="3" placeholder="Any special requirements or requests..."></textarea>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg" id="submit-btn" disabled>
+                            <i class="fas fa-calendar-check me-2"></i>Create Booking
+                        </button>
+                        <a href="{% url 'my_bookings' %}" class="btn btn-outline-secondary">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Available Tables Preview -->
+        <div class="card mt-4" id="tables-preview" style="display: none;">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Available Tables</h5>
+            </div>
+            <div class="card-body">
+                <div id="tables-list" class="row">
+                    <!-- Tables will be populated here by JavaScript -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(document).ready(function() {
+    function loadAvailableTables() {
+        const date = $('#id_booking_date').val();
+        const time = $('#id_booking_time').val();
+        const people = $('#id_number_of_people').val();
+        
+        if (date && time && people) {
+            $.get('{% url "available_tables" %}', {
+                'date': date,
+                'time': time,
+                'people': people
+            }, function(data) {
+                const tableSelect = $('#id_table');
+                const tablesPreview = $('#tables-preview');
+                const tablesList = $('#tables-list');
+                const submitBtn = $('#submit-btn');
+                
+                tableSelect.empty();
+                tablesList.empty();
+                tableSelect.append('<option value="">Select a table...</option>');
+                
+                if (data.tables.length > 0) {
+                    tablesPreview.show();
+                    $.each(data.tables, function(index, table) {
+                        // Add to dropdown
+                        tableSelect.append(
+                            $('<option></option>').val(table.id).text(
+                                `Table ${table.number} (${table.capacity} people)`
+                            )
+                        );
+                        
+                        // Add to preview
+                        tablesList.append(`
+                            <div class="col-md-6 mb-3">
+                                <div class="card table-card" data-table-id="${table.id}">
+                                    <div class="card-body text-center">
+                                        <h5>Table ${table.number}</h5>
+                                        <p class="text-muted">${table.capacity} people</p>
+                                        <button type="button" class="btn btn-outline-primary btn-sm select-table" 
+                                                data-table-id="${table.id}">
+                                            Select This Table
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        `);
+                    });
+                    submitBtn.prop('disabled', false);
+                } else {
+                    tablesPreview.hide();
+                    tableSelect.append('<option value="">No tables available for selected criteria</option>');
+                    submitBtn.prop('disabled', true);
+                }
+            });
+        }
+    }
+    
+    // Event listeners
+    $('#id_booking_date, #id_booking_time, #id_number_of_people').change(loadAvailableTables);
+    
+    // Table selection from preview
+    $(document).on('click', '.select-table', function() {
+        const tableId = $(this).data('table-id');
+        $('#id_table').val(tableId);
+        
+        // Highlight selected table
+        $('.table-card').removeClass('border-primary');
+        $(this).closest('.table-card').addClass('border-primary');
+    });
+    
+    // Set minimum date to today
+    const today = new Date().toISOString().split('T')[0];
+    $('#id_booking_date').attr('min', today);
+});
+</script>
+
+<style>
+.table-card {
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+.table-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+.table-card.border-primary {
+    border-width: 2px;
+}
+</style>
+{% endblock %}
